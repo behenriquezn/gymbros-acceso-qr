@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F0F0F">
+    <title>GYMBROS | Selector de Aplicaciones QR</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ["Outfit", "sans-serif"],
+                        sans: ["Inter", "system-ui", "sans-serif"]
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="min-h-screen bg-[#0F0F0F] font-sans text-white antialiased">
+    <main class="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4 py-12 sm:px-6">
+        <div class="mb-8 flex flex-col items-center text-center">
+            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF6B00] font-display text-3xl font-black text-white shadow-[0_0_28px_rgba(255,107,0,0.4)]">
+                G
+            </div>
+            <h1 class="mt-4 font-display text-4xl font-black tracking-tight sm:text-5xl">
+                GYM<span class="text-[#FF6B00]">BROS</span>
+            </h1>
+            <p class="mt-2 max-w-md text-sm text-neutral-400 sm:text-base">
+                El sistema está dividido en dos sitios independientes desplegables por separado.
+            </p>
+        </div>
+
+        <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+            <a
+                href="./portal-socios/"
+                class="group rounded-3xl border border-neutral-800 bg-[#1A1A1A] p-6 transition hover:border-[#FF6B00] hover:bg-[#202020]"
+            >
+                <span class="inline-flex rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                    Sitio 1 · iPhone / Socios
+                </span>
+                <h2 class="mt-4 font-display text-2xl font-black text-white group-hover:text-[#FF6B00]">
+                    Portal de Socios
+                </h2>
+                <p class="mt-2 text-sm text-neutral-400">
+                    Inicio de sesión con Google y generación de la credencial digital con código QR.
+                </p>
+                <div class="mt-5 text-xs font-bold uppercase tracking-wider text-[#FF6B00]">
+                    Abrir ./portal-socios/ →
+                </div>
+            </a>
+
+            <a
+                href="./consola-scanner/"
+                class="group rounded-3xl border border-neutral-800 bg-[#1A1A1A] p-6 transition hover:border-[#FF6B00] hover:bg-[#202020]"
+            >
+                <span class="inline-flex rounded-full border border-[#FF6B00]/40 bg-[#FF6B00]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FF6B00]">
+                    Sitio 2 · Android 15 / Recepción
+                </span>
+                <h2 class="mt-4 font-display text-2xl font-black text-white group-hover:text-[#FF6B00]">
+                    Consola Escáner QR
+                </h2>
+                <p class="mt-2 text-sm text-neutral-400">
+                    Acceso con usuario y contraseña local, cámara QR, lector USB HID, búsqueda manual e historial.
+                </p>
+                <div class="mt-5 text-xs font-bold uppercase tracking-wider text-[#FF6B00]">
+                    Abrir ./consola-scanner/ →
+                </div>
+            </a>
+        </div>
+    </main>
+</body>
+</html>

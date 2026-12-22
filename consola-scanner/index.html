@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F0F0F">
+    <title>GYMBROS | Consola Escáner QR</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgDark: "#0F0F0F",
+                        surface: "#1A1A1A",
+                        accent: "#FF6B00"
+                    },
+                    fontFamily: {
+                        display: ["Outfit", "sans-serif"],
+                        sans: ["Inter", "system-ui", "sans-serif"],
+                        mono: ["JetBrains Mono", "monospace"]
+                    }
+                }
+            }
+        };
+    </script>
+
+    <link rel="stylesheet" href="./css/styles.css">
+
+    <!-- Lector QR por cámara web / celular (html5-qrcode) -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+</head>
+<body class="min-h-screen bg-[#0F0F0F] font-sans text-white antialiased selection:bg-[#FF6B00] selection:text-white">
+
+    <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm flex-col gap-2"></div>
+
+    <header class="sticky top-0 z-30 border-b border-neutral-800/90 bg-[#0F0F0F]/95 backdrop-blur">
+        <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6B00] font-display text-lg font-black text-white shadow-[0_0_20px_rgba(255,107,0,0.35)]">
+                    G
+                </div>
+                <div class="leading-tight">
+                    <div class="font-display text-xl font-black tracking-tight text-white">
+                        GYM<span class="text-[#FF6B00]">BROS</span>
+                    </div>
+                    <div class="text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+                        Consola Escáner QR
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <span id="global-mode-badge" class="rounded-full border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-300">
+                    CARGANDO
+                </span>
+                <span id="header-clock" class="hidden font-mono text-xs text-neutral-400 sm:inline-block">
+                    —
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+
+        <!-- ===============================================================
+             VISTA 1: ACCESO LOCAL DE TERMINAL ESCÁNER (USUARIO / CONTRASEÑA)
+             =============================================================== -->
+        <section id="view-login" class="mx-auto max-w-md">
+            <div class="overflow-hidden rounded-3xl border border-neutral-800 bg-[#1A1A1A] p-6 shadow-2xl sm:p-8">
+                <div class="text-center">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-[#FF6B00]/40 bg-[#FF6B00]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#FF6B00]">
+                        Equipo / Smartphone de acceso
+                    </span>
+                    <h1 class="mt-4 font-display text-3xl font-black tracking-tight text-white">
+                        CONSOLA <span class="text-[#FF6B00]">ESCÁNER QR</span>
+                    </h1>
+                    <p class="mt-2 text-sm text-neutral-400">
+                        Ingresa las credenciales locales de este punto de control para activar la lectura de códigos QR.
+                    </p>
+                </div>
+
+                <form id="login-form" class="mt-6 space-y-4" autocomplete="off">
+                    <div>
+                        <label for="login-username" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                            Usuario
+                        </label>
+                        <input
+                            id="login-username"
+                            type="text"
+                            required
+                            autocomplete="username"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            placeholder="Ej: recepcion"
+                            class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-4 py-3 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="login-password" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                            Contraseña
+                        </label>
+                        <div class="relative">
+                            <input
+                                id="login-password"
+                                type="password"
+                                required
+                                autocomplete="current-password"
+                                placeholder="••••••••"
+                                class="w-full rounded-xl border border-neutral-700 bg-[#111111] py-3 pl-4 pr-20 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                            >
+                            <button
+                                id="btn-toggle-password"
+                                type="button"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg border border-neutral-700 bg-[#1F1F1F] px-2.5 py-1 text-[11px] font-semibold text-neutral-300 transition hover:border-[#FF6B00] hover:text-white"
+                            >
+                                Mostrar
+                            </button>
+                        </div>
+                    </div>
+
+                    <label class="flex cursor-pointer items-center gap-2.5 text-xs text-neutral-300">
+                        <input
+                            id="login-remember"
+                            type="checkbox"
+                            checked
+                            class="h-4 w-4 rounded border-neutral-700 bg-[#111111] accent-[#FF6B00]"
+                        >
+                        <span>Mantener sesión activa en este dispositivo</span>
+                    </label>
+
+                    <div id="login-error" class="hidden rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-center text-xs font-medium text-red-200"></div>
+
+                    <button
+                        id="btn-login-submit"
+                        type="submit"
+                        class="w-full rounded-xl bg-[#FF6B00] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#ff7f24] disabled:opacity-60"
+                    >
+                        Ingresar a la consola
+                    </button>
+                </form>
+
+                <!-- Credenciales visibles solo en DEMO_MODE -->
+                <div id="demo-creds-box" class="mt-6 hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Credenciales DEMO_MODE</p>
+                            <p class="mt-1 font-mono text-xs text-neutral-200">
+                                Usuario: <strong id="demo-creds-user" class="text-white">recepcion</strong> ·
+                                Clave: <strong id="demo-creds-pass" class="text-white">gymbros2026</strong>
+                            </p>
+                        </div>
+                        <button
+                            id="btn-demo-autofill"
+                            type="button"
+                            class="shrink-0 rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30"
+                        >
+                            Entrar rápido
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             VISTA 2: CONSOLA DE ESCANEO QR
+             =============================================================== -->
+        <section id="view-scanner" class="hidden space-y-5">
+
+            <!-- Barra superior de la consola -->
+            <div class="flex flex-col gap-3 rounded-2xl border border-neutral-800 bg-[#1A1A1A] p-4 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="rounded-full border border-[#FF6B00]/50 bg-[#FF6B00]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FF6B00]">
+                        ESCÁNER ACTIVO
+                    </span>
+                    <span id="scanner-user-info" class="text-xs text-neutral-300">—</span>
+                    <span id="scanner-cache-status" class="rounded-full border border-neutral-800 bg-[#121212] px-2.5 py-1 font-mono text-[11px] text-neutral-400">
+                        —
+                    </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <label for="scanner-point-select" class="sr-only">Punto de acceso</label>
+                    <select
+                        id="scanner-point-select"
+                        class="rounded-xl border border-neutral-700 bg-[#121212] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-[#FF6B00]"
+                    ></select>
+
+                    <button
+                        id="btn-sync-socios"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-[#1F1F1F] px-3 py-2 text-xs font-semibold text-white transition hover:border-[#FF6B00]"
+                    >
+                        <span class="sync-icon inline-block" aria-hidden="true">↻</span>
+                        <span>Sincronizar</span>
+                    </button>
+
+                    <button
+                        id="btn-toggle-sound"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-[#1F1F1F] px-3 py-2 text-xs font-semibold text-white transition hover:border-[#FF6B00]"
+                    >
+                        <span>🔊</span><span>Sonido ON</span>
+                    </button>
+
+                    <button
+                        id="btn-scanner-logout"
+                        type="button"
+                        class="rounded-xl border border-neutral-700 bg-[#141414] px-3 py-2 text-xs font-semibold text-neutral-300 transition hover:border-red-500 hover:text-red-300"
+                    >
+                        Cerrar sesión
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel central de estado de escaneo -->
+            <div
+                id="status-panel"
+                class="status-panel relative overflow-hidden rounded-3xl border-2 border-neutral-800 bg-[#1A1A1A] p-6 text-center transition-all duration-300 sm:p-10"
+            >
+                <div id="status-idle" class="flex flex-col items-center py-4 sm:py-6">
+                    <div class="scan-pulse flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-[#FF6B00]/60 bg-[#FF6B00]/10 text-[#FF6B00]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7V5a1 1 0 011-1h2m10 0h2a1 1 0 011 1v2M4 17v2a1 1 0 001 1h2m10 0h2a1 1 0 001-1v-2M7 12h10"/>
+                        </svg>
+                    </div>
+                    <h2 class="mt-5 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">
+                        Listo para escanear
+                    </h2>
+                    <p class="mt-2 max-w-md text-sm text-neutral-400">
+                        Activa la cámara para leer el código QR del socio y confirmar su ingreso al instante.
+                    </p>
+                </div>
+
+                <div id="status-result" class="hidden py-2"></div>
+
+                <div class="absolute inset-x-0 bottom-0 h-1.5 bg-neutral-900/80">
+                    <div id="status-reset-bar" class="h-full w-0 bg-[#FF6B00]"></div>
+                </div>
+            </div>
+
+            <!-- Cámara web / celular (solo lectura QR) -->
+            <div class="rounded-2xl border border-neutral-800 bg-[#1A1A1A] p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">Cámara web / celular</h3>
+                        <p id="camera-status-text" class="text-xs text-neutral-400">Cámara detenida.</p>
+                    </div>
+                    <button
+                        id="btn-camera-toggle"
+                        type="button"
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF6B00] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#ff7f24]"
+                    >
+                        <span aria-hidden="true">📷</span><span>Activar cámara</span>
+                    </button>
+                </div>
+
+                <div id="camera-error-msg" class="mt-3 hidden rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200"></div>
+
+                <label class="mt-3 flex cursor-pointer items-center gap-2 text-xs text-neutral-300">
+                    <input
+                        id="chk-stop-after-scan"
+                        type="checkbox"
+                        class="h-4 w-4 rounded border-neutral-700 bg-[#111111] accent-[#FF6B00]"
+                    >
+                    <span>Detener cámara completamente tras cada lectura</span>
+                </label>
+
+                <div id="camera-panel" class="mt-4 hidden overflow-hidden rounded-2xl border border-neutral-700 bg-black p-2">
+                    <div id="camera-reader" class="mx-auto w-full max-w-sm"></div>
+                </div>
+
+                <div id="demo-quick-scan-bar" class="mt-3 hidden border-t border-neutral-800 pt-3"></div>
+            </div>
+
+            <!-- Búsqueda Manual de Respaldo -->
+            <div class="rounded-2xl border border-neutral-800 bg-[#1A1A1A] p-4 sm:p-5">
+                <div>
+                    <h3 class="text-sm font-bold text-white">Búsqueda manual de respaldo</h3>
+                    <p class="text-xs text-neutral-400">Busca por RUT, Nombre o ID_Socio si el socio olvidó su código QR.</p>
+                </div>
+
+                <div class="mt-3">
+                    <label for="manual-search-input" class="sr-only">Buscar socio manualmente</label>
+                    <input
+                        id="manual-search-input"
+                        type="search"
+                        autocomplete="off"
+                        placeholder="Ej: 18.452.310-4, Carlos Muñoz o SOC-001…"
+                        class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-4 py-2.5 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                    >
+                </div>
+
+                <div id="manual-search-results" class="mt-3 space-y-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>

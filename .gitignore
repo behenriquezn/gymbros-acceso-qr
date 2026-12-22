@@ -1,0 +1,25 @@
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Variables de entorno y secretos locales
+.env
+.env.local
+.env.*.local
+
+# Registros y temporales
+*.log
+*.tmp
+
+# Dependencias (en caso de usar herramientas opcionales)
+node_modules/
+
+# Configuración local de editores y caché de Firebase
+.vscode/
+.idea/
+.firebase/
+
+# Backend Apps Script y contexto local con IDs/correos privados
+apps-script/
+CONTEXTO_PROYECTO.md

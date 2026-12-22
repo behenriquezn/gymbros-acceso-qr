@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "gymbrosaccessqr"
+  },
+  "targets": {
+    "gymbrosaccessqr": {
+      "hosting": {
+        "socios": [
+          "gymbrosaccessqr"
+        ],
+        "scanner": [
+          "gymbrosaccessqr-scanner"
+        ]
+      }
+    }
+  }
+}

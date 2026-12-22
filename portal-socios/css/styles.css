@@ -1,0 +1,42 @@
+/* ==========================================================================
+   GYMBROS | Portal de Socios (Login + Credencial Digital QR)
+   Paleta de alto contraste: Fondo #0F0F0F / Superficie #1A1A1A / Acento #FF6B00
+   ========================================================================== */
+
+:root {
+    --bg-dark: #0F0F0F;
+    --bg-surface: #1A1A1A;
+    --accent: #FF6B00;
+    --text-main: #FFFFFF;
+}
+
+body {
+    background-color: var(--bg-dark);
+    background-image:
+        radial-gradient(circle at 50% -10%, rgba(255, 107, 0, 0.14), transparent 48%),
+        radial-gradient(circle at 95% 95%, rgba(255, 107, 0, 0.05), transparent 40%);
+    color: var(--text-main);
+}
+
+@keyframes toastEnter {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.toast-enter {
+    animation: toastEnter 0.2s ease-out both;
+}
+
+/* Marco limpio para la credencial QR (quiet zone blanca para lectura rápida) */
+.qr-card-frame img,
+.qr-card-frame canvas {
+    display: block;
+    margin: 0 auto;
+    border-radius: 0.35rem;
+}

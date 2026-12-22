@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F0F0F">
+    <title>GYMBROS | Portal de Socios — Credencial QR</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgDark: "#0F0F0F",
+                        surface: "#1A1A1A",
+                        accent: "#FF6B00"
+                    },
+                    fontFamily: {
+                        display: ["Outfit", "sans-serif"],
+                        sans: ["Inter", "system-ui", "sans-serif"],
+                        mono: ["JetBrains Mono", "monospace"]
+                    }
+                }
+            }
+        };
+    </script>
+
+    <link rel="stylesheet" href="./css/styles.css">
+
+    <!-- Google Identity Services (OAuth 2.0 / ID Token) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <!-- Generador de código QR para la credencial digital del socio -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body class="min-h-screen bg-[#0F0F0F] font-sans text-white antialiased selection:bg-[#FF6B00] selection:text-white">
+
+    <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm flex-col gap-2"></div>
+
+    <header class="sticky top-0 z-30 border-b border-neutral-800/90 bg-[#0F0F0F]/95 backdrop-blur">
+        <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6B00] font-display text-lg font-black text-white shadow-[0_0_20px_rgba(255,107,0,0.35)]">
+                    G
+                </div>
+                <div class="leading-tight">
+                    <div class="font-display text-xl font-black tracking-tight text-white">
+                        GYM<span class="text-[#FF6B00]">BROS</span>
+                    </div>
+                    <div class="text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+                        Portal de Socios · QR
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <span id="global-mode-badge" class="rounded-full border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-300">
+                    CARGANDO
+                </span>
+                <span id="header-clock" class="hidden font-mono text-xs text-neutral-400 sm:inline-block">
+                    —
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
+
+        <!-- VISTA 1: LOGIN DE SOCIOS -->
+        <section id="view-login" class="mx-auto max-w-2xl">
+            <div class="overflow-hidden rounded-3xl border border-neutral-800 bg-[#1A1A1A] p-6 shadow-2xl sm:p-10">
+                <div class="text-center">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-[#FF6B00]/40 bg-[#FF6B00]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#FF6B00]">
+                        Acceso exclusivo para socios
+                    </span>
+                    <h1 class="mt-4 font-display text-3xl font-black tracking-tight text-white sm:text-5xl">
+                        TU CREDENCIAL <span class="text-[#FF6B00]">QR</span>
+                    </h1>
+                    <p class="mx-auto mt-3 max-w-md text-sm text-neutral-400 sm:text-base">
+                        Inicia sesión con tu cuenta de Google para ver el estado de tu plan y generar tu código QR de ingreso.
+                    </p>
+                </div>
+
+                <div class="mt-8 flex flex-col items-center gap-3">
+                    <div id="google-btn-container" class="flex min-h-[46px] w-full max-w-sm items-center justify-center"></div>
+                    <p id="auth-mode-label" class="text-center text-xs text-neutral-500">
+                        Acepta cualquier cuenta de Google (@gmail.com o corporativa)
+                    </p>
+                    <div id="login-error" class="hidden w-full max-w-md rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-center text-xs font-medium text-red-200"></div>
+                </div>
+
+                <div id="demo-login-section" class="mt-8 hidden border-t border-neutral-800 pt-6">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-400">
+                            Socios de prueba (DEMO_MODE)
+                        </h2>
+                        <span class="text-[11px] text-neutral-500">5 perfiles demo</span>
+                    </div>
+                    <div id="demo-login-grid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA 2: CREDENCIAL DIGITAL DEL SOCIO -->
+        <section id="view-member" class="mx-auto hidden max-w-xl">
+            <div class="rounded-3xl border border-neutral-800 bg-[#1A1A1A] p-5 shadow-2xl sm:p-7">
+                <div class="mb-6 flex items-center justify-between gap-3 border-b border-neutral-800 pb-4">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <div id="member-avatar" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FF6B00] font-display text-lg font-black text-white">
+                            G
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span id="member-greeting" class="truncate text-sm font-bold text-white">Socio</span>
+                                <span class="rounded-full border border-neutral-700 bg-neutral-900 px-2 py-0.5 text-[10px] font-bold uppercase text-neutral-300">SOCIO</span>
+                            </div>
+                            <p id="member-email" class="truncate text-xs text-neutral-400">—</p>
+                        </div>
+                    </div>
+
+                    <button
+                        id="btn-member-logout"
+                        type="button"
+                        class="shrink-0 rounded-xl border border-neutral-700 bg-[#141414] px-3 py-2 text-xs font-semibold text-neutral-200 transition hover:border-red-500 hover:text-red-300"
+                    >
+                        Cerrar sesión
+                    </button>
+                </div>
+
+                <div id="member-card-body"></div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>
