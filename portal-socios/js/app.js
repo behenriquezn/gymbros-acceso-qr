@@ -58,7 +58,12 @@ const state = {
     session: null,
     clockTimerId: null,
     toastTimerId: null,
-    qrInstance: null
+    qrInstance: null,
+    qrPass: null,
+    qrExpiresAtMs: 0,
+    qrTtlMs: 60000,
+    qrTimerId: null,
+    isRefreshingQr: false
 };
 
 const els = {};
@@ -121,7 +126,134 @@ function startChileClock() {
     state.clockTimerId = setInterval(update, 1000);
 }
 
+function stopQrRefreshLoop() {
+    clearInterval(state.qrTimerId);
+    state.qrTimerId = null;
+    state.qrExpiresAtMs = 0;
+    state.qrPass = null;
+    state.isRefreshingQr = false;
+}
+
+function drawQrCode(codeText) {
+    if (typeof window.QRCode === "undefined") return;
+    const qrTarget = document.getElementById("member-qr-canvas");
+    if (!qrTarget) return;
+    qrTarget.innerHTML = "";
+    state.qrInstance = new window.QRCode(qrTarget, {
+        text: codeText,
+        width: 220,
+        height: 220,
+        colorDark: "#0F0F0F",
+        colorLight: "#FFFFFF",
+        correctLevel: window.QRCode.CorrectLevel.M
+    });
+}
+
+function updateQrCountdownUI() {
+    const secEl = document.getElementById("qr-countdown-sec");
+    const barEl = document.getElementById("qr-countdown-bar");
+    if (!state.qrExpiresAtMs || !state.qrTtlMs) return;
+
+    const remainingMs = Math.max(0, state.qrExpiresAtMs - Date.now());
+    const remainingSec = Math.ceil(remainingMs / 1000);
+    const pct = Math.max(0, Math.min(100, (remainingMs / state.qrTtlMs) * 100));
+
+    if (secEl) secEl.textContent = String(remainingSec);
+    if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.className =
+            remainingSec <= 10
+                ? "h-full bg-amber-400 transition-[width] duration-200 linear"
+                : "h-full bg-[#FF6B00] transition-[width] duration-200 linear";
+    }
+}
+
+function startQrRefreshLoop(qrPass) {
+    clearInterval(state.qrTimerId);
+    if (!qrPass || !qrPass.code) return;
+
+    state.qrPass = qrPass;
+    state.qrTtlMs = Math.max(15, Number(qrPass.ttlSeconds) || 60) * 1000;
+    // Ancla el temporizador al reloj local para evitar desfase con el reloj del teléfono
+    state.qrExpiresAtMs = Date.now() + state.qrTtlMs;
+    updateQrCountdownUI();
+
+    state.qrTimerId = setInterval(() => {
+        updateQrCountdownUI();
+        const remainingMs = state.qrExpiresAtMs - Date.now();
+        if (
+            remainingMs <= 5000 &&
+            document.visibilityState === "visible" &&
+            !state.isRefreshingQr &&
+            state.session
+        ) {
+            refreshMemberQr();
+        }
+    }, 250);
+}
+
+async function refreshMemberQr({ manual = false } = {}) {
+    if (!state.session || state.isRefreshingQr) return;
+    state.isRefreshingQr = true;
+
+    const btn = document.getElementById("btn-refresh-qr");
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Renovando…";
+    }
+
+    try {
+        const { socio, qrPass } = await getMemberProfile(state.session);
+        if (!socio) {
+            stopQrRefreshLoop();
+            state.session = null;
+            state.qrInstance = null;
+            signOut();
+            switchView("login");
+            const msg = "Tu acceso ya no está activo en Gymbros.";
+            showLoginError(msg);
+            showToast(msg, "error");
+            return;
+        }
+
+        if (qrPass?.code) {
+            drawQrCode(qrPass.code);
+            startQrRefreshLoop(qrPass);
+            if (manual) showToast("Código QR renovado.", "success");
+        }
+    } catch (error) {
+        const msg = String(error?.message || "");
+        const lower = msg.toLowerCase();
+        if (
+            error?.code === "NOT_REGISTERED" ||
+            lower.includes("expirad") ||
+            lower.includes("inválido") ||
+            lower.includes("no autorizado")
+        ) {
+            stopQrRefreshLoop();
+            state.session = null;
+            state.qrInstance = null;
+            signOut();
+            switchView("login");
+            showLoginError(msg || "Tu sesión expiró. Inicia sesión nuevamente.");
+            showToast(msg || "Tu sesión expiró.", "error");
+        } else if (manual) {
+            showToast("No se pudo renovar el QR. Verifica tu conexión.", "error");
+        }
+    } finally {
+        state.isRefreshingQr = false;
+        const currentBtn = document.getElementById("btn-refresh-qr");
+        if (currentBtn) {
+            currentBtn.disabled = false;
+            currentBtn.textContent = "Renovar ahora";
+        }
+    }
+}
+
 function switchView(viewName) {
+    if (viewName === "login") {
+        stopQrRefreshLoop();
+    }
     els["view-login"]?.classList.toggle("hidden", viewName !== "login");
     els["view-member"]?.classList.toggle("hidden", viewName !== "member");
 }
@@ -203,7 +335,7 @@ function renderDemoLoginButtons() {
     });
 }
 
-function renderMemberCredentialCard(session, socio) {
+function renderMemberCredentialCard(session, socio, qrPass = null) {
     const container = els["member-card-body"];
     if (!container) return;
 
@@ -230,14 +362,44 @@ function renderMemberCredentialCard(session, socio) {
             : `<span class="rounded-full border border-red-400/50 bg-red-500/20 px-3 py-1 text-xs font-bold uppercase text-red-200">Vencido</span>`;
 
     const hasQr = String(socio.Token_QR || "").trim() !== "";
+    const isRotating = Boolean(qrPass && qrPass.code);
+    const qrPayload = isRotating ? qrPass.code : socio.Token_QR;
+    const ttlDisplay = isRotating ? Number(qrPass.ttlSeconds) || 60 : 60;
+
     const qrSection = hasQr
         ? `
             <div class="mt-6 flex flex-col items-center">
                 <div class="qr-card-frame rounded-2xl bg-white p-4 shadow-xl">
                     <div id="member-qr-canvas"></div>
                 </div>
-                <p class="mt-3 font-mono text-xs text-neutral-400">${escapeHtml(socio.Token_QR)}</p>
-                <p class="mt-1 text-center text-xs text-neutral-500">Presenta este código QR en el escáner de recepción.</p>
+                ${
+                    isRotating
+                        ? `
+                    <div class="mt-4 w-full max-w-[260px]">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-semibold text-neutral-300">QR dinámico anti-captura</span>
+                            <span class="font-mono font-bold text-[#FF6B00]"><span id="qr-countdown-sec">${ttlDisplay}</span> s</span>
+                        </div>
+                        <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
+                            <div id="qr-countdown-bar" class="h-full w-full bg-[#FF6B00] transition-[width] duration-200 linear"></div>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between gap-2">
+                            <span class="font-mono text-[11px] text-neutral-500">ID: ${escapeHtml(socio.ID_Socio)}</span>
+                            <button
+                                id="btn-refresh-qr"
+                                type="button"
+                                class="rounded-lg border border-neutral-700 bg-[#141414] px-2.5 py-1 text-[11px] font-semibold text-neutral-200 transition hover:border-[#FF6B00] hover:text-white disabled:opacity-60"
+                            >
+                                Renovar ahora
+                            </button>
+                        </div>
+                    </div>
+                `
+                        : `
+                    <p class="mt-3 font-mono text-xs text-neutral-400">${escapeHtml(socio.ID_Socio)}</p>
+                    <p class="mt-1 text-center text-xs text-neutral-500">Presenta este código QR en el escáner de recepción.</p>
+                `
+                }
             </div>
         `
         : `
@@ -274,19 +436,16 @@ function renderMemberCredentialCard(session, socio) {
         ${qrSection}
     `;
 
-    if (hasQr && typeof window.QRCode !== "undefined") {
-        const qrTarget = document.getElementById("member-qr-canvas");
-        if (qrTarget) {
-            qrTarget.innerHTML = "";
-            state.qrInstance = new window.QRCode(qrTarget, {
-                text: socio.Token_QR,
-                width: 220,
-                height: 220,
-                colorDark: "#0F0F0F",
-                colorLight: "#FFFFFF",
-                correctLevel: window.QRCode.CorrectLevel.H
+    if (hasQr) {
+        drawQrCode(qrPayload);
+        if (isRotating) {
+            document.getElementById("btn-refresh-qr")?.addEventListener("click", () => {
+                refreshMemberQr({ manual: true });
             });
+            startQrRefreshLoop(qrPass);
         }
+    } else {
+        stopQrRefreshLoop();
     }
 }
 
@@ -317,11 +476,12 @@ async function verifyAndOpenMemberView(candidateSession, { persist = true } = {}
     showLoginVerifying("Verificando membresía…");
 
     try {
-        const { socio } = await getMemberProfile(candidateSession);
+        const { socio, qrPass } = await getMemberProfile(candidateSession);
 
         if (!socio) {
             state.session = null;
             state.qrInstance = null;
+            stopQrRefreshLoop();
             signOut();
             switchView("login");
             const msg = `Acceso no autorizado: el correo ${candidateSession.email} no está registrado como socio en Gymbros. Solicita tu habilitación en recepción.`;
@@ -349,10 +509,11 @@ async function verifyAndOpenMemberView(candidateSession, { persist = true } = {}
         }
 
         switchView("member");
-        renderMemberCredentialCard(candidateSession, socio);
+        renderMemberCredentialCard(candidateSession, socio, qrPass);
     } catch (error) {
         state.session = null;
         state.qrInstance = null;
+        stopQrRefreshLoop();
         signOut();
         switchView("login");
         const msg =
@@ -365,6 +526,7 @@ async function verifyAndOpenMemberView(candidateSession, { persist = true } = {}
 }
 
 function handleSignOut() {
+    stopQrRefreshLoop();
     state.session = null;
     state.qrInstance = null;
     signOut();
@@ -374,6 +536,16 @@ function handleSignOut() {
 
 function bindEvents() {
     els["btn-member-logout"]?.addEventListener("click", handleSignOut);
+    document.addEventListener("visibilitychange", () => {
+        if (
+            document.visibilityState === "visible" &&
+            state.session &&
+            state.qrExpiresAtMs > 0 &&
+            state.qrExpiresAtMs - Date.now() <= 10000
+        ) {
+            refreshMemberQr();
+        }
+    });
 }
 
 function bootstrap() {

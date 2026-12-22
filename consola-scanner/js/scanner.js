@@ -92,6 +92,78 @@ export function validateMemberAccess(socio, rawCode, todayYMD = getChileDateStri
     };
 }
 
+export function parseRotatingQrToken(rawCode) {
+    const match = String(rawCode ?? "").trim().match(/^GBQR1\|([^|]+)\|(\d+)\|([0-9a-fA-F]{16,64})$/);
+    if (!match) return null;
+    return {
+        idSocio: match[1],
+        expSec: Number(match[2]),
+        sig: match[3].toLowerCase()
+    };
+}
+
+export function buildValidationFromServerResult(resultado, socio, rawCode) {
+    const cleanCode = String(rawCode ?? "").trim();
+    const resNorm = normalizeText(resultado);
+
+    if (resNorm === "permitido") {
+        const isExpiringSoon = normalizeText(socio?.Estado) === "por vencer";
+        return {
+            status: "permitido",
+            resultado: "Permitido",
+            title: "ACCESO PERMITIDO",
+            subtitle: isExpiringSoon
+                ? "Plan próximo a vencer — recuerda renovar en recepción."
+                : "Membresía vigente. ¡Buen entrenamiento!",
+            color: "green",
+            isExpiringSoon,
+            socio: socio || null,
+            idSocioLog: socio?.ID_Socio || cleanCode,
+            rawCode: cleanCode
+        };
+    }
+
+    if (resNorm === "vencido") {
+        return {
+            status: "vencido",
+            resultado: "Vencido",
+            title: "PLAN VENCIDO",
+            subtitle: "Acércate a recepción para renovar tu membresía.",
+            color: "red",
+            isExpiringSoon: false,
+            socio: socio || null,
+            idSocioLog: socio?.ID_Socio || cleanCode,
+            rawCode: cleanCode
+        };
+    }
+
+    if (resNorm === "qr expirado") {
+        return {
+            status: "expirado",
+            resultado: "QR Expirado",
+            title: "QR EXPIRADO",
+            subtitle: "Este código caducó (dura 60 s). Pide al socio mostrar su QR en vivo — no se aceptan capturas de pantalla.",
+            color: "amber",
+            isExpiringSoon: false,
+            socio: socio || null,
+            idSocioLog: socio?.ID_Socio || cleanCode,
+            rawCode: cleanCode
+        };
+    }
+
+    return {
+        status: "no_registrado",
+        resultado: "No Registrado",
+        title: "QR NO REGISTRADO",
+        subtitle: "El código leído no es válido o no coincide con ningún socio registrado.",
+        color: "amber",
+        isExpiringSoon: false,
+        socio: null,
+        idSocioLog: cleanCode || "DESCONOCIDO",
+        rawCode: cleanCode
+    };
+}
+
 export function validateByQrToken(tokenQR, sociosList = [], todayYMD = getChileDateString(new Date())) {
     const cleanToken = String(tokenQR ?? "").trim();
     if (!cleanToken) return null;

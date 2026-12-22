@@ -31,6 +31,8 @@ import {
     normalizeText,
     validateMemberAccess,
     validateByQrToken,
+    parseRotatingQrToken,
+    buildValidationFromServerResult,
     searchMembersManual,
     createCameraScannerController
 } from "./scanner.js";
@@ -476,7 +478,9 @@ async function handleQrScan(rawCode, source = "camara") {
     const cleanCode = String(rawCode || "").trim();
     if (!cleanCode || state.isProcessingScan) return;
 
-    const cooldown = checkCooldown(`qr:${cleanCode}`);
+    const rotating = parseRotatingQrToken(cleanCode);
+    const cooldownKey = rotating ? `qr-id:${rotating.idSocio}` : `qr:${cleanCode}`;
+    const cooldown = checkCooldown(cooldownKey);
     if (cooldown.blocked) {
         if (cooldown.shouldWarn) {
             state.sound.playCooldown();
@@ -505,7 +509,62 @@ async function handleQrScan(rawCode, source = "camara") {
 
     try {
         const now = new Date();
-        let validation = validateByQrToken(cleanCode, state.socios, getChileDateString(now));
+        const isLiveServer = !CONFIG.DEMO_MODE && !state.session?.isDemo;
+
+        if (isLiveServer) {
+            // El servidor valida firma HMAC-SHA256, vencimiento de 60 s y estado del plan
+            if (els["status-idle"] && els["status-result"]) {
+                els["status-idle"].classList.add("hidden");
+                els["status-result"].classList.remove("hidden");
+                els["status-result"].innerHTML = `
+                    <div class="py-8 text-center">
+                        <p class="font-display text-2xl font-bold text-neutral-200">Validando código QR…</p>
+                        <p class="mt-1 text-xs text-neutral-400">Comprobando vigencia y membresía en servidor.</p>
+                    </div>
+                `;
+            }
+
+            const savedResult = await registerAccess(state.session, {
+                ID_Acceso: generateAccessId(now),
+                Fecha_Hora: getChileDateTimeString(now),
+                ID_Socio: rotating ? rotating.idSocio : cleanCode,
+                Resultado: "No Registrado",
+                Punto_Acceso: state.puntoAcceso,
+                Token_QR: cleanCode,
+                RawCode: cleanCode
+            });
+
+            const finalResultado = savedResult.serverResultado || savedResult.acceso?.Resultado || "No Registrado";
+            const validation = buildValidationFromServerResult(
+                finalResultado,
+                savedResult.serverSocio || null,
+                cleanCode
+            );
+
+            if (validation.status === "permitido") state.sound.playAllowed();
+            else if (validation.status === "vencido" || validation.status === "expirado") state.sound.playExpired();
+            else state.sound.playUnregistered();
+
+            renderScanResult(validation, savedResult.acceso, sourceLabels[source] || source);
+            return;
+        }
+
+        // Modo DEMO local
+        let validation;
+        if (rotating) {
+            const demoSocio = state.socios.find((s) => s.ID_Socio === rotating.idSocio) || null;
+            const nowSec = Math.floor(now.getTime() / 1000);
+            if (!demoSocio) {
+                validation = buildValidationFromServerResult("No Registrado", null, cleanCode);
+            } else if (nowSec > rotating.expSec + 5) {
+                validation = buildValidationFromServerResult("QR Expirado", demoSocio, cleanCode);
+            } else {
+                validation = validateMemberAccess(demoSocio, cleanCode, getChileDateString(now));
+            }
+        } else {
+            validation = validateByQrToken(cleanCode, state.socios, getChileDateString(now));
+        }
+
         if (!validation) return;
 
         const savedResult = await registerAccess(state.session, {
@@ -521,20 +580,13 @@ async function handleQrScan(rawCode, source = "camara") {
             Vencimiento: validation.socio?.Vencimiento || ""
         });
 
-        if (savedResult.serverResultado) {
-            validation = validateMemberAccess(
-                savedResult.serverSocio ?? validation.socio,
-                cleanCode,
-                getChileDateString(now)
-            );
-        }
-
         if (validation.status === "permitido") state.sound.playAllowed();
-        else if (validation.status === "vencido") state.sound.playExpired();
+        else if (validation.status === "vencido" || validation.status === "expirado") state.sound.playExpired();
         else state.sound.playUnregistered();
 
         renderScanResult(validation, savedResult.acceso, sourceLabels[source] || source);
     } catch (error) {
+        resetStatusPanel();
         showToast(error.message || "Error al validar o registrar el acceso.", "error");
     } finally {
         state.isProcessingScan = false;

@@ -97,7 +97,19 @@ export async function getMemberProfile(session) {
 
     if (CONFIG.DEMO_MODE || session.isDemo) {
         const found = getDemoSocios().find((s) => s.Email.toLowerCase() === email) || null;
-        return { socio: found };
+        const issuedAtSec = Math.floor(Date.now() / 1000);
+        const ttlSeconds = 60;
+        const expiresAtSec = issuedAtSec + ttlSeconds;
+        const qrPass =
+            found && found.Token_QR
+                ? {
+                    code: `GBQR1|${found.ID_Socio}|${expiresAtSec}|demo0000000000000000`,
+                    issuedAtSec,
+                    expiresAtSec,
+                    ttlSeconds
+                }
+                : null;
+        return { socio: found, qrPass };
     }
 
     if (isPlaceholderAppsScriptUrl()) {
@@ -132,6 +144,7 @@ export async function getMemberProfile(session) {
     }
 
     return {
-        socio: data.socio ? normalizeSocioObject(data.socio) : null
+        socio: data.socio ? normalizeSocioObject(data.socio) : null,
+        qrPass: data.qrPass || null
     };
 }
