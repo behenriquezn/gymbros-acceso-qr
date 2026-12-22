@@ -27,7 +27,7 @@ export function getDemoSocios() {
             RUT: "18.452.310-4",
             Email: "carlos.munoz@gmail.com",
             "Teléfono": "+56 9 8123 4567",
-            Plan_Activo: "Plan Trimestral Full",
+            Plan_Activo: "Trimestral",
             Vencimiento: addDaysToChileToday(45),
             Estado: "Activo",
             Token_QR: "GYMBROS-QR-001-ACTIVO"
@@ -38,7 +38,7 @@ export function getDemoSocios() {
             RUT: "19.876.543-2",
             Email: "valentina.rojas@gmail.com",
             "Teléfono": "+56 9 7654 3210",
-            Plan_Activo: "Plan Mensual Black",
+            Plan_Activo: "Mensual",
             Vencimiento: addDaysToChileToday(3),
             Estado: "Por vencer",
             Token_QR: "GYMBROS-QR-002-PORVENCER"
@@ -49,7 +49,7 @@ export function getDemoSocios() {
             RUT: "17.234.567-8",
             Email: "diego.soto@gmail.com",
             "Teléfono": "+56 9 6543 2109",
-            Plan_Activo: "Plan Mensual Básico",
+            Plan_Activo: "Mensual",
             Vencimiento: addDaysToChileToday(-12),
             Estado: "Vencido",
             Token_QR: "GYMBROS-QR-003-VENCIDO"
@@ -60,7 +60,7 @@ export function getDemoSocios() {
             RUT: "20.112.334-K",
             Email: "camila.fuentes@gmail.com",
             "Teléfono": "+56 9 5432 1098",
-            Plan_Activo: "Plan Semestral Pro",
+            Plan_Activo: "Semestral",
             Vencimiento: addDaysToChileToday(90),
             Estado: "Activo",
             Token_QR: ""
@@ -71,7 +71,7 @@ export function getDemoSocios() {
             RUT: "16.998.776-5",
             Email: "matias.herrera@empresa.cl",
             "Teléfono": "+56 9 4321 0987",
-            Plan_Activo: "Plan Anual VIP",
+            Plan_Activo: "Anual",
             Vencimiento: addDaysToChileToday(180),
             Estado: "Activo",
             Token_QR: "GYMBROS-QR-005-EMPRESA"

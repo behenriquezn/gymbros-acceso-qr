@@ -36,12 +36,12 @@ export const CONFIG = Object.freeze({
 
     // Planes disponibles (misma lista desplegable que la pestaña Socios en Google Sheets)
     PLANS: Object.freeze([
-        Object.freeze({ name: "Plan Mensual Básico", days: 30 }),
-        Object.freeze({ name: "Plan Mensual Black", days: 30 }),
-        Object.freeze({ name: "Plan Trimestral Full", days: 90 }),
-        Object.freeze({ name: "Plan Semestral Pro", days: 180 }),
-        Object.freeze({ name: "Plan Anual VIP", days: 365 }),
-        Object.freeze({ name: "Plan Staff / Admin", days: 365 })
+        Object.freeze({ name: "Mensual", days: 30 }),
+        Object.freeze({ name: "Trimestral", days: 90 }),
+        Object.freeze({ name: "Semestral", days: 180 }),
+        Object.freeze({ name: "Anual", days: 365 }),
+        Object.freeze({ name: "Staff", days: 365 }),
+        Object.freeze({ name: "Admin", days: 365 })
     ]),
     MEMBER_STATES: Object.freeze(["Activo", "Por vencer", "Vencido"]),
 
