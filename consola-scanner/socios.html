@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F0F0F">
+    <title>GYMBROS | Agregar Nuevo Socio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgDark: "#0F0F0F",
+                        surface: "#1A1A1A",
+                        accent: "#FF6B00"
+                    },
+                    fontFamily: {
+                        display: ["Outfit", "sans-serif"],
+                        sans: ["Inter", "system-ui", "sans-serif"],
+                        mono: ["JetBrains Mono", "monospace"]
+                    }
+                }
+            }
+        };
+    </script>
+
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body class="min-h-screen bg-[#0F0F0F] font-sans text-white antialiased selection:bg-[#FF6B00] selection:text-white">
+
+    <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm flex-col gap-2"></div>
+
+    <header class="sticky top-0 z-30 border-b border-neutral-800/90 bg-[#0F0F0F]/95 backdrop-blur">
+        <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6B00] font-display text-lg font-black text-white shadow-[0_0_20px_rgba(255,107,0,0.35)]">
+                    G
+                </div>
+                <div class="leading-tight">
+                    <div class="font-display text-xl font-black tracking-tight text-white">
+                        GYM<span class="text-[#FF6B00]">BROS</span>
+                    </div>
+                    <div class="text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">
+                        Registro de Socios
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <span id="global-mode-badge" class="rounded-full border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-300">
+                    CARGANDO
+                </span>
+                <span id="header-clock" class="hidden font-mono text-xs text-neutral-400 sm:inline-block">
+                    —
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
+
+        <!-- Aviso si no hay sesión iniciada -->
+        <section id="view-unauth" class="hidden rounded-3xl border border-neutral-800 bg-[#1A1A1A] p-6 text-center shadow-2xl sm:p-8">
+            <h1 class="font-display text-2xl font-black text-white">Sesión requerida</h1>
+            <p class="mt-2 text-sm text-neutral-400">
+                Inicia sesión en la consola del escáner para registrar nuevos socios en la planilla.
+            </p>
+            <a
+                href="./"
+                class="mt-6 inline-flex items-center justify-center rounded-xl bg-[#FF6B00] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#ff7f24]"
+            >
+                Ir al inicio de sesión
+            </a>
+        </section>
+
+        <!-- Vista principal: formulario de registro -->
+        <section id="view-form" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-800 bg-[#1A1A1A] px-4 py-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <a
+                        href="./"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-neutral-700 bg-[#121212] px-3 py-2 text-xs font-semibold text-neutral-200 transition hover:border-[#FF6B00] hover:text-white"
+                    >
+                        <span aria-hidden="true">←</span>
+                        <span>Volver al escáner</span>
+                    </a>
+                    <span id="staff-user-info" class="text-xs text-neutral-400">—</span>
+                </div>
+
+                <button
+                    id="btn-logout"
+                    type="button"
+                    class="rounded-xl border border-neutral-700 bg-[#141414] px-3 py-2 text-xs font-semibold text-neutral-300 transition hover:border-red-500 hover:text-red-300"
+                >
+                    Cerrar sesión
+                </button>
+            </div>
+
+            <div class="rounded-3xl border border-neutral-800 bg-[#1A1A1A] p-6 shadow-2xl sm:p-8">
+                <div>
+                    <span class="inline-flex items-center rounded-full border border-[#FF6B00]/40 bg-[#FF6B00]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FF6B00]">
+                        Alta de socio
+                    </span>
+                    <h1 class="mt-3 font-display text-3xl font-black tracking-tight text-white">
+                        AGREGAR <span class="text-[#FF6B00]">NUEVO SOCIO</span>
+                    </h1>
+                    <p class="mt-1.5 text-sm text-neutral-400">
+                        Se guarda directo en Google Sheets con un <code class="font-mono text-neutral-200">ID_Socio</code> secuencial y <code class="font-mono text-neutral-200">Token_QR</code> único automático.
+                    </p>
+                </div>
+
+                <form id="socio-form" class="mt-6 space-y-4" autocomplete="off">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div class="sm:col-span-2">
+                            <label for="socio-nombre" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                                Nombre completo *
+                            </label>
+                            <input
+                                id="socio-nombre"
+                                type="text"
+                                required
+                                placeholder="Ej: Francisca Morales"
+                                class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-4 py-3 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                            >
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="socio-email" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                                Correo electrónico Google *
+                            </label>
+                            <input
+                                id="socio-email"
+                                type="email"
+                                required
+                                autocapitalize="none"
+                                spellcheck="false"
+                                placeholder="Ej: francisca.morales@gmail.com"
+                                class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-4 py-3 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                            >
+                            <p class="mt-1 text-[11px] text-neutral-500">Con este correo iniciará sesión en el Portal de Socios.</p>
+                        </div>
+
+                        <div>
+                            <label for="socio-rut" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                                RUT <span class="text-neutral-600">(opcional)</span>
+                            </label>
+                            <input
+                                id="socio-rut"
+                                type="text"
+                                placeholder="Ej: 18.452.310-4"
+                                class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-4 py-3 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="socio-telefono" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                                Teléfono <span class="text-neutral-600">(opcional)</span>
+                            </label>
+                            <input
+                                id="socio-telefono"
+                                type="tel"
+                                placeholder="Ej: +56 9 8123 4567"
+                                class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-4 py-3 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="socio-plan" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                                Plan activo *
+                            </label>
+                            <select
+                                id="socio-plan"
+                                required
+                                class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-3 py-3 text-sm text-white outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                            ></select>
+                        </div>
+
+                        <div>
+                            <label for="socio-vencimiento" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                                Vencimiento *
+                            </label>
+                            <input
+                                id="socio-vencimiento"
+                                type="date"
+                                required
+                                class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-4 py-3 font-mono text-sm text-white outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                            >
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label for="socio-estado" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                                Estado *
+                            </label>
+                            <select
+                                id="socio-estado"
+                                required
+                                class="w-full rounded-xl border border-neutral-700 bg-[#111111] px-3 py-3 text-sm text-white outline-none transition focus:border-[#FF6B00] focus:ring-2 focus:ring-[#FF6B00]/25"
+                            ></select>
+                        </div>
+                    </div>
+
+                    <div id="form-error" class="hidden rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-center text-xs font-medium text-red-200"></div>
+
+                    <button
+                        id="btn-submit-socio"
+                        type="submit"
+                        class="w-full rounded-xl bg-[#FF6B00] px-4 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-[#ff7f24] disabled:opacity-60"
+                    >
+                        Registrar socio en Google Sheets
+                    </button>
+                </form>
+
+                <!-- Confirmación tras registrar socio -->
+                <div id="created-card" class="mt-6 hidden rounded-2xl border border-emerald-500/50 bg-emerald-950/60 p-5"></div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="./js/socios.js"></script>
+</body>
+</html>

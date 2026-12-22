@@ -253,3 +253,62 @@ export async function registerAccess(session, accessRecord) {
         serverResultado: result.resultado || serverAcceso.Resultado
     };
 }
+
+/**
+ * Registra un nuevo socio en la pestaña "Socios" de Google Sheets (o en caché local en DEMO_MODE).
+ * El backend asigna ID_Socio secuencial y Token_QR único automáticamente.
+ *
+ * @param {object} session
+ * @param {object} memberData
+ * @returns {Promise<{socio: object, mode: string}>}
+ */
+export async function createSocio(session, memberData) {
+    const cleanEmail = String(memberData.Email || "").trim().toLowerCase();
+
+    if (CONFIG.DEMO_MODE || session?.isDemo) {
+        const list = getCachedSocios().length > 0 ? getCachedSocios() : getDemoSocios();
+        if (list.some((s) => s.Email.toLowerCase() === cleanEmail)) {
+            throw new Error(`Ya existe un socio registrado con el correo ${cleanEmail}.`);
+        }
+
+        let maxNum = 0;
+        for (const s of list) {
+            const m = String(s.ID_Socio || "").match(/^SOC-(\d+)$/i);
+            if (m) maxNum = Math.max(maxNum, Number(m[1]));
+        }
+        const nextNum = maxNum + 1;
+        const numStr = nextNum < 1000 ? String(nextNum).padStart(3, "0") : String(nextNum);
+        const socio = normalizeSocioObject({
+            ID_Socio: `SOC-${numStr}`,
+            Nombre: memberData.Nombre,
+            RUT: memberData.RUT,
+            Email: cleanEmail,
+            "Teléfono": memberData["Teléfono"] || memberData.Telefono || "",
+            Plan_Activo: memberData.Plan_Activo,
+            Vencimiento: memberData.Vencimiento,
+            Estado: memberData.Estado || "Activo",
+            Token_QR: `GYMBROS-QR-${numStr}-DEMO`
+        });
+
+        saveCachedSocios([...list, socio]);
+        return { socio, mode: "demo" };
+    }
+
+    const result = await callAppsScript("createSocio", session, {
+        Nombre: String(memberData.Nombre || "").trim(),
+        RUT: String(memberData.RUT || "").trim(),
+        Email: cleanEmail,
+        "Teléfono": String(memberData["Teléfono"] || memberData.Telefono || "").trim(),
+        Plan_Activo: String(memberData.Plan_Activo || "").trim(),
+        Vencimiento: String(memberData.Vencimiento || "").trim(),
+        Estado: String(memberData.Estado || "Activo").trim()
+    });
+
+    const socio = normalizeSocioObject(result.socio);
+    const cached = getCachedSocios();
+    if (cached.length > 0 && !cached.some((s) => s.ID_Socio === socio.ID_Socio)) {
+        saveCachedSocios([...cached, socio]);
+    }
+
+    return { socio, mode: "apps_script" };
+}

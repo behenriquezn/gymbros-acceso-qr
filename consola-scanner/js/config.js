@@ -34,6 +34,17 @@ export const CONFIG = Object.freeze({
     ],
     DEFAULT_ACCESS_POINT: "Recepción Principal",
 
+    // Planes disponibles (misma lista desplegable que la pestaña Socios en Google Sheets)
+    PLANS: Object.freeze([
+        Object.freeze({ name: "Plan Mensual Básico", days: 30 }),
+        Object.freeze({ name: "Plan Mensual Black", days: 30 }),
+        Object.freeze({ name: "Plan Trimestral Full", days: 90 }),
+        Object.freeze({ name: "Plan Semestral Pro", days: 180 }),
+        Object.freeze({ name: "Plan Anual VIP", days: 365 }),
+        Object.freeze({ name: "Plan Staff / Admin", days: 365 })
+    ]),
+    MEMBER_STATES: Object.freeze(["Activo", "Por vencer", "Vencido"]),
+
     // Parámetros de escaneo y UX
     COOLDOWN_MS: 5000,       // Cooldown anti-duplicados (5 segundos)
     RESET_DISPLAY_MS: 4000,  // Retorno automático a "Listo para escanear" (4 segundos)
